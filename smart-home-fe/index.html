@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Home IoT Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --ink: #111827;
+      --muted: #64748b;
+      --line: #dbe3ee;
+      --primary: #0f766e;
+      --primary-soft: #e0f2f1;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 40px;
+      padding: 0 14px;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    button:hover {
+      border-color: var(--primary);
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 32px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin-bottom: 16px;
+      font-size: 20px;
+    }
+
+    h3 {
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+
+    .api-tools {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 8px;
+      min-width: min(420px, 100%);
+    }
+
+    .api-tools input,
+    .rule-field input {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0 12px;
+    }
+
+    .status-line {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      border-radius: 999px;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #edf2f7;
+    }
+
+    .badge.online,
+    .badge.normal {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .badge.warning {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .badge.critical,
+    .badge.offline {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .surface {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .hero-status {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      border-left: 6px solid var(--primary);
+    }
+
+    .hero-status.warning {
+      border-left-color: var(--amber);
+    }
+
+    .hero-status.critical {
+      border-left-color: var(--red);
+    }
+
+    .room-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .room-title h2 {
+      margin: 0;
+    }
+
+    .status-summary {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .quick-facts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(96px, 1fr));
+      gap: 10px;
+      min-width: 320px;
+    }
+
+    .fact {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .fact span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .fact strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 18px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      min-height: 132px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 16px;
+    }
+
+    .metric-card .label {
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    .metric-card .value {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .metric-card .sub {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .metric-card.good {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+
+    .metric-card.warn {
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+
+    .metric-card.danger {
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .chart-wrap {
+      height: 310px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 250px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .key {
+      width: 12px;
+      height: 4px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .control-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .switch-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+      cursor: pointer;
+    }
+
+    .switch-row span:first-child {
+      font-weight: 700;
+    }
+
+    .switch-row small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .switch-row input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .track {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: background 0.2s ease;
+    }
+
+    .track::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+      transition: transform 0.2s ease;
+    }
+
+    .switch-row input:checked + .track {
+      background: var(--primary);
+    }
+
+    .switch-row input:checked + .track::after {
+      transform: translateX(20px);
+    }
+
+    .demo-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .demo-actions button[data-demo="gas"],
+    .demo-actions button[data-demo="fire"] {
+      border-color: #fecaca;
+      color: var(--red);
+    }
+
+    .rule-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .rule-field {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .rule-field input {
+      color: var(--ink);
+      font-weight: 400;
+    }
+
+    .alert-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .alert-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .alert-item.critical {
+      border-color: #fecaca;
+      background: #fff7f7;
+    }
+
+    .alert-item.warning {
+      border-color: #fde68a;
+      background: #fffaf0;
+    }
+
+    .alert-item p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .empty {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 980px) {
+      .topbar,
+      .hero-status {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        display: grid;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .quick-facts {
+        min-width: 0;
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+        padding-top: 14px;
+      }
+
+      .api-tools,
+      .metric-grid,
+      .quick-facts,
+      .demo-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .surface {
+        padding: 14px;
+      }
+
+      .metric-card .value {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Đồ án IoT</p>
+        <h1>Hệ thống nhà thông minh</h1>
+      </div>
+
+      <div class="api-tools">
+        <input id="apiBase" aria-label="Địa chỉ API" />
+        <button id="saveApi">Lưu API</button>
+        <div class="status-line">
+          <span id="connectionBadge" class="badge offline">Mất kết nối</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="stack">
+        <section id="heroStatus" class="surface hero-status">
+          <div>
+            <div class="room-title">
+              <h2 id="roomName">Phòng khách</h2>
+              <span id="riskBadge" class="badge">Đang chờ dữ liệu</span>
+              <span id="deviceBadge" class="badge offline">Thiết bị offline</span>
+            </div>
+            <p id="statusSummary" class="status-summary">Chưa có dữ liệu cảm biến từ ESP32.</p>
+          </div>
+
+          <div class="quick-facts">
+            <div class="fact">
+              <span>Cập nhật</span>
+              <strong id="updatedAt">--</strong>
+            </div>
+            <div class="fact">
+              <span>RSSI</span>
+              <strong id="rssi">--</strong>
+            </div>
+            <div class="fact">
+              <span>Uptime</span>
+              <strong id="uptime">--</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="metric-grid" aria-label="Chỉ số cảm biến">
+          <article id="temperatureCard" class="metric-card">
+            <div class="label">Nhiệt độ</div>
+            <div id="temperature" class="value">-- °C</div>
+            <div id="temperatureSub" class="sub">Ngưỡng cảnh báo: -- °C</div>
+          </article>
+
+          <article id="humidityCard" class="metric-card">
+            <div class="label">Độ ẩm</div>
+            <div id="humidity" class="value">-- %</div>
+            <div id="humiditySub" class="sub">Ngưỡng thấp: -- %</div>
+          </article>
+
+          <article id="gasCard" class="metric-card">
+            <div class="label">Gas/khói</div>
+            <div id="gasAnalog" class="value">--</div>
+            <div id="gasSub" class="sub">Trạng thái: --</div>
+          </article>
+
+          <article id="flameCard" class="metric-card">
+            <div class="label">Lửa</div>
+            <div id="flameStatus" class="value">--</div>
+            <div id="flameSub" class="sub">Cảm biến flame digital</div>
+          </article>
+        </section>
+
+        <section class="surface chart-wrap">
+          <h2>Biểu đồ thời gian thực</h2>
+          <canvas id="historyChart" width="900" height="250" aria-label="Biểu đồ cảm biến"></canvas>
+          <div class="legend">
+            <span style="color:#2563eb"><i class="key"></i>Nhiệt độ</span>
+            <span style="color:#0f766e"><i class="key"></i>Độ ẩm</span>
+            <span style="color:#d97706"><i class="key"></i>Gas</span>
+          </div>
+        </section>
+
+        <section class="surface">
+          <h2>Lịch sử gần đây</h2>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Nhiệt độ</th>
+                  <th>Độ ẩm</th>
+                  <th>Gas</th>
+                  <th>Mức rủi ro</th>
+                </tr>
+              </thead>
+              <tbody id="historyRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="surface">
+          <h2>Điều khiển thiết bị</h2>
+          <div class="control-list">
+            <label class="switch-row">
+              <span>
+                Đèn
+                <small>Điều khiển relay đèn phòng.</small>
+              </span>
+              <input type="checkbox" data-command="light" />
+              <span class="track"></span>
+            </label>
+
+            <label class="switch-row">
+              <span>
+                Quạt
+                <small>Bật quạt thủ công hoặc hỗ trợ chế độ tự động.</small>
+              </span>
+              <input type="checkbox" data-command="fan" />
+              <span class="track"></span>
+            </label>
+
+            <label class="switch-row">
+              <span>
+                Tự động
+                <small>ESP32 tự bật quạt khi nóng hoặc phát hiện gas.</small>
+              </span>
+              <input type="checkbox" data-command="autoMode" />
+              <span class="track"></span>
+            </label>
+
+            <label class="switch-row">
+              <span>
+                Tắt còi tạm thời
+                <small>Chỉ dùng khi đã xác nhận khu vực an toàn.</small>
+              </span>
+              <input type="checkbox" data-command="buzzerMuted" />
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <div class="demo-actions">
+            <button data-demo="normal">Mẫu thường</button>
+            <button data-demo="hot">Mẫu nóng</button>
+            <button data-demo="gas">Mẫu gas</button>
+            <button data-demo="fire">Mẫu lửa</button>
+          </div>
+        </section>
+
+        <section class="surface">
+          <h2>Luật tự động</h2>
+          <div class="rule-grid">
+            <label class="rule-field">
+              Ngưỡng nhiệt độ cao
+              <input id="ruleTemperature" type="number" min="0" step="0.5" />
+            </label>
+
+            <label class="rule-field">
+              Ngưỡng độ ẩm thấp
+              <input id="ruleHumidity" type="number" min="0" max="100" step="1" />
+            </label>
+
+            <label class="rule-field">
+              Ngưỡng gas analog
+              <input id="ruleGas" type="number" min="0" max="4095" step="10" />
+            </label>
+
+            <button id="saveRules">Lưu luật</button>
+          </div>
+        </section>
+
+        <section class="surface">
+          <h2>Cảnh báo</h2>
+          <div id="alertList" class="alert-list">
+            <p class="empty">Chưa có cảnh báo.</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const fallbackHost = window.location.hostname || "localhost";
+    const storedApiBase = localStorage.getItem("smartHomeApiBase");
+    let apiBase = storedApiBase || `http://${fallbackHost}:3000`;
+    let activeDeviceId = "esp32-smart-home";
+    let dashboardCache = { history: [] };
+
+    const els = {
+      apiBase: document.getElementById("apiBase"),
+      saveApi: document.getElementById("saveApi"),
+      connectionBadge: document.getElementById("connectionBadge"),
+      heroStatus: document.getElementById("heroStatus"),
+      roomName: document.getElementById("roomName"),
+      riskBadge: document.getElementById("riskBadge"),
+      deviceBadge: document.getElementById("deviceBadge"),
+      statusSummary: document.getElementById("statusSummary"),
+      updatedAt: document.getElementById("updatedAt"),
+      rssi: document.getElementById("rssi"),
+      uptime: document.getElementById("uptime"),
+      temperature: document.getElementById("temperature"),
+      humidity: document.getElementById("humidity"),
+      gasAnalog: document.getElementById("gasAnalog"),
+      flameStatus: document.getElementById("flameStatus"),
+      temperatureSub: document.getElementById("temperatureSub"),
+      humiditySub: document.getElementById("humiditySub"),
+      gasSub: document.getElementById("gasSub"),
+      temperatureCard: document.getElementById("temperatureCard"),
+      humidityCard: document.getElementById("humidityCard"),
+      gasCard: document.getElementById("gasCard"),
+      flameCard: document.getElementById("flameCard"),
+      historyRows: document.getElementById("historyRows"),
+      alertList: document.getElementById("alertList"),
+      ruleTemperature: document.getElementById("ruleTemperature"),
+      ruleHumidity: document.getElementById("ruleHumidity"),
+      ruleGas: document.getElementById("ruleGas"),
+      saveRules: document.getElementById("saveRules"),
+      chart: document.getElementById("historyChart"),
+    };
+
+    els.apiBase.value = apiBase;
+
+    function endpoint(path) {
+      return `${apiBase.replace(/\/$/, "")}${path}`;
+    }
+
+    function formatTime(value) {
+      if (!value) return "--";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "--";
+      return new Intl.DateTimeFormat("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }).format(date);
+    }
+
+    function formatDateTime(value) {
+      if (!value) return "--";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "--";
+      return new Intl.DateTimeFormat("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+    }
+
+    function riskText(level) {
+      return {
+        normal: "An toàn",
+        warning: "Cảnh báo",
+        critical: "Nguy hiểm",
+        unknown: "Đang chờ",
+      }[level] || "Đang chờ";
+    }
+
+    function cardState(card, state) {
+      card.classList.remove("good", "warn", "danger");
+      if (state) card.classList.add(state);
+    }
+
+    function setBadge(el, level, text) {
+      el.className = `badge ${level || ""}`.trim();
+      el.textContent = text;
+    }
+
+    function setConnection(ok, message) {
+      if (ok) {
+        setBadge(els.connectionBadge, "online", "Backend online");
+      } else {
+        setBadge(els.connectionBadge, "offline", message || "Mất kết nối");
+      }
+    }
+
+    function summarize(latest) {
+      if (!latest || !latest.updatedAt) return "Chưa có dữ liệu cảm biến từ ESP32.";
+      if (latest.riskLevel === "critical") return latest.recommendedActions?.[0] || "Có cảnh báo nguy hiểm cần kiểm tra ngay.";
+      if (latest.riskLevel === "warning") return latest.reasons?.join(", ") || "Có chỉ số vượt ngưỡng theo dõi.";
+      return "Các cảm biến đang trong vùng an toàn, hệ thống sẵn sàng điều khiển tự động.";
+    }
+
+    function renderMetrics(latest, rules) {
+      const temp = Number(latest.temperature || 0);
+      const humidity = Number(latest.humidity || 0);
+      const gas = Number(latest.gasAnalog || 0);
+
+      els.temperature.textContent = latest.updatedAt ? `${temp.toFixed(1)} °C` : "-- °C";
+      els.humidity.textContent = latest.updatedAt ? `${humidity.toFixed(1)} %` : "-- %";
+      els.gasAnalog.textContent = latest.updatedAt ? gas.toString() : "--";
+      els.flameStatus.textContent = latest.flameDetected ? "Có" : "Không";
+
+      els.temperatureSub.textContent = `Ngưỡng cảnh báo: ${rules.temperatureHigh} °C`;
+      els.humiditySub.textContent = `Ngưỡng thấp: ${rules.humidityLow} %`;
+      els.gasSub.textContent = latest.gasDetected ? "Trạng thái: phát hiện gas/khói" : `Ngưỡng cảnh báo: ${rules.gasAnalogHigh}`;
+      els.flameStatus.textContent = latest.flameDetected ? "Có lửa" : "An toàn";
+
+      cardState(els.temperatureCard, temp >= rules.temperatureHigh ? "warn" : "good");
+      cardState(els.humidityCard, humidity && humidity <= rules.humidityLow ? "warn" : "good");
+      cardState(els.gasCard, latest.gasDetected || gas >= rules.gasAnalogHigh ? "danger" : "good");
+      cardState(els.flameCard, latest.flameDetected ? "danger" : "good");
+    }
+
+    function renderCommands(device) {
+      const commands = device?.commands || {};
+      document.querySelectorAll("[data-command]").forEach((input) => {
+        input.checked = Boolean(commands[input.dataset.command]);
+      });
+    }
+
+    function renderRules(rules) {
+      els.ruleTemperature.value = rules.temperatureHigh ?? "";
+      els.ruleHumidity.value = rules.humidityLow ?? "";
+      els.ruleGas.value = rules.gasAnalogHigh ?? "";
+    }
+
+    function renderAlerts(alerts) {
+      if (!alerts || alerts.length === 0) {
+        els.alertList.innerHTML = "<p class='empty'>Chưa có cảnh báo.</p>";
+        return;
+      }
+
+      els.alertList.innerHTML = alerts.slice(0, 6).map((alert) => `
+        <article class="alert-item ${alert.level}">
+          <strong>${riskText(alert.level)} · ${alert.room || alert.deviceId}</strong>
+          <p>${(alert.reasons || []).join(", ")}</p>
+          <p>${formatDateTime(alert.createdAt)}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderHistory(history) {
+      const rows = (history || []).slice(-10).reverse();
+      if (rows.length === 0) {
+        els.historyRows.innerHTML = "<tr><td colspan='5'>Chưa có lịch sử.</td></tr>";
+        return;
+      }
+
+      els.historyRows.innerHTML = rows.map((item) => `
+        <tr>
+          <td>${formatTime(item.updatedAt)}</td>
+          <td>${Number(item.temperature || 0).toFixed(1)} °C</td>
+          <td>${Number(item.humidity || 0).toFixed(1)} %</td>
+          <td>${item.gasAnalog ?? "--"}</td>
+          <td><span class="badge ${item.riskLevel}">${riskText(item.riskLevel)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function normalizeSeries(values, height, top, bottom) {
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const span = max - min || 1;
+      return values.map((value) => top + (1 - (value - min) / span) * (height - top - bottom));
+    }
+
+    function drawLine(ctx, points, color) {
+      if (points.length < 2) return;
+      ctx.beginPath();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      points.forEach((point, index) => {
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      });
+      ctx.stroke();
+    }
+
+    function drawChart(history) {
+      const canvas = els.chart;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const data = (history || []).slice(-40);
+      const width = rect.width;
+      const height = rect.height;
+      const left = 38;
+      const right = 16;
+      const top = 18;
+      const bottom = 28;
+
+      ctx.strokeStyle = "#dbe3ee";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i += 1) {
+        const y = top + i * ((height - top - bottom) / 3);
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(width - right, y);
+        ctx.stroke();
+      }
+
+      if (data.length < 2) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "13px Arial";
+        ctx.fillText("Chưa đủ dữ liệu để vẽ biểu đồ.", left, height / 2);
+        return;
+      }
+
+      const xs = data.map((_, index) => left + index * ((width - left - right) / (data.length - 1)));
+      const tempY = normalizeSeries(data.map((item) => Number(item.temperature || 0)), height, top, bottom);
+      const humidityY = normalizeSeries(data.map((item) => Number(item.humidity || 0)), height, top, bottom);
+      const gasY = data.map((item) => {
+        const value = Math.min(4095, Number(item.gasAnalog || 0));
+        return top + (1 - value / 4095) * (height - top - bottom);
+      });
+
+      drawLine(ctx, xs.map((x, i) => ({ x, y: tempY[i] })), "#2563eb");
+      drawLine(ctx, xs.map((x, i) => ({ x, y: humidityY[i] })), "#0f766e");
+      drawLine(ctx, xs.map((x, i) => ({ x, y: gasY[i] })), "#d97706");
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "12px Arial";
+      ctx.fillText(formatTime(data[0].updatedAt), left, height - 8);
+      ctx.fillText(formatTime(data[data.length - 1].updatedAt), Math.max(left, width - 90), height - 8);
+    }
+
+    function render(data) {
+      const latest = data.latest || {};
+      const rules = data.rules || {};
+      const device = (data.devices || []).find((item) => item.deviceId === latest.deviceId) || data.devices?.[0];
+      activeDeviceId = latest.deviceId || device?.deviceId || activeDeviceId;
+
+      els.roomName.textContent = latest.room || device?.room || "Phòng khách";
+      els.heroStatus.className = `surface hero-status ${latest.riskLevel || ""}`.trim();
+      setBadge(els.riskBadge, latest.riskLevel, riskText(latest.riskLevel));
+      setBadge(els.deviceBadge, device?.online ? "online" : "offline", device?.online ? "Thiết bị online" : "Thiết bị offline");
+      els.statusSummary.textContent = summarize(latest);
+      els.updatedAt.textContent = formatTime(latest.updatedAt);
+      els.rssi.textContent = latest.rssi ? `${latest.rssi} dBm` : "--";
+      els.uptime.textContent = latest.uptimeSeconds ? `${Math.floor(latest.uptimeSeconds / 60)} phút` : "--";
+
+      renderMetrics(latest, rules);
+      renderCommands(device);
+      renderRules(rules);
+      renderAlerts(data.alerts);
+      renderHistory(data.history);
+      drawChart(data.history);
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(endpoint("/api/dashboard"));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        dashboardCache = await res.json();
+        render(dashboardCache);
+        setConnection(true);
+      } catch (error) {
+        setConnection(false, "Mất kết nối");
+        console.error(error);
+      }
+    }
+
+    async function updateCommands(partial) {
+      await fetch(endpoint(`/api/devices/${activeDeviceId}/commands`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commands: partial }),
+      });
+      await loadDashboard();
+    }
+
+    async function updateRules() {
+      await fetch(endpoint("/api/rules"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          temperatureHigh: Number(els.ruleTemperature.value),
+          humidityLow: Number(els.ruleHumidity.value),
+          gasAnalogHigh: Number(els.ruleGas.value),
+        }),
+      });
+      await loadDashboard();
+    }
+
+    async function createDemoSample(scenario) {
+      await fetch(endpoint("/api/demo/sample"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario }),
+      });
+      await loadDashboard();
+    }
+
+    els.saveApi.addEventListener("click", () => {
+      apiBase = els.apiBase.value.trim() || apiBase;
+      localStorage.setItem("smartHomeApiBase", apiBase);
+      loadDashboard();
+    });
+
+    els.saveRules.addEventListener("click", updateRules);
+
+    document.querySelectorAll("[data-command]").forEach((input) => {
+      input.addEventListener("change", () => {
+        updateCommands({ [input.dataset.command]: input.checked }).catch((error) => {
+          console.error(error);
+          input.checked = !input.checked;
+          setConnection(false, "Không gửi được lệnh");
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-demo]").forEach((button) => {
+      button.addEventListener("click", () => createDemoSample(button.dataset.demo));
+    });
+
+    window.addEventListener("resize", () => drawChart(dashboardCache.history || []));
+
+    loadDashboard();
+    setInterval(loadDashboard, 3000);
+  </script>
+</body>
+</html>
